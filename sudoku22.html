@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sudoku Pro</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Inter',sans-serif;
+}
+
+body{
+min-height:100vh;
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+display:flex;
+justify-content:center;
+align-items:center;
+color:white;
+}
+
+.app{
+background:rgba(255,255,255,0.05);
+backdrop-filter:blur(15px);
+padding:40px;
+border-radius:20px;
+box-shadow:0 20px 60px rgba(0,0,0,0.5);
+text-align:center;
+width:420px;
+}
+
+h1{
+font-weight:800;
+letter-spacing:2px;
+margin-bottom:20px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(9,40px);
+grid-template-rows:repeat(9,40px);
+gap:0;
+margin:auto;
+}
+
+.cell{
+width:40px;
+height:40px;
+text-align:center;
+font-size:18px;
+border:1px solid rgba(255,255,255,0.2);
+background:rgba(255,255,255,0.1);
+color:white;
+outline:none;
+transition:0.2s;
+}
+
+.cell:focus{
+background:#00e5ff;
+color:black;
+}
+
+.bold-right{
+border-right:3px solid white !important;
+}
+.bold-bottom{
+border-bottom:3px solid white !important;
+}
+
+.fixed{
+background:rgba(255,255,255,0.25);
+font-weight:bold;
+}
+
+.error{
+background:#ff4b2b !important;
+}
+
+.controls{
+margin-top:20px;
+}
+
+button{
+padding:10px 15px;
+margin:5px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+font-weight:600;
+transition:0.3s;
+}
+
+button:hover{
+transform:translateY(-2px);
+box-shadow:0 5px 20px rgba(0,0,0,0.4);
+}
+
+.new{background:#00e5ff;color:black;}
+.solve{background:#4caf50;color:white;}
+.check{background:#ff9800;color:white;}
+.clear{background:#f44336;color:white;}
+
+select{
+padding:8px;
+border-radius:6px;
+border:none;
+margin-bottom:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+<h1>SUDOKU</h1>
+
+<select id="difficulty">
+<option value="30">Easy</option>
+<option value="40">Medium</option>
+<option value="50">Hard</option>
+</select>
+
+<div class="grid" id="grid"></div>
+
+<div class="controls">
+<button class="new" onclick="newGame()">New Game</button>
+<button class="check" onclick="checkSolution()">Check</button>
+<button class="solve" onclick="solveGame()">Solve</button>
+<button class="clear" onclick="clearBoard()">Clear</button>
+</div>
+</div>
+
+<script>
+const grid=document.getElementById("grid");
+let solution=[];
+let board=[];
+
+function createGrid(){
+grid.innerHTML="";
+for(let r=0;r<9;r++){
+for(let c=0;c<9;c++){
+let input=document.createElement("input");
+input.type="text";
+input.maxLength=1;
+input.classList.add("cell");
+if((c+1)%3===0 && c!==8) input.classList.add("bold-right");
+if((r+1)%3===0 && r!==8) input.classList.add("bold-bottom");
+
+input.addEventListener("input",()=>validateInput(input));
+grid.appendChild(input);
+}
+}
+}
+
+function validateInput(input){
+if(!/^[1-9]$/.test(input.value)){
+input.value="";
+}
+}
+
+function isValid(board,row,col,num){
+for(let x=0;x<9;x++){
+if(board[row][x]==num||board[x][col]==num) return false;
+}
+let startRow=row-row%3;
+let startCol=col-col%3;
+for(let i=0;i<3;i++){
+for(let j=0;j<3;j++){
+if(board[startRow+i][startCol+j]==num) return false;
+}
+}
+return true;
+}
+
+function solve(board){
+for(let r=0;r<9;r++){
+for(let c=0;c<9;c++){
+if(board[r][c]==0){
+for(let n=1;n<=9;n++){
+if(isValid(board,r,c,n)){
+board[r][c]=n;
+if(solve(board)) return true;
+board[r][c]=0;
+}
+}
+return false;
+}
+}
+}
+return true;
+}
+
+function generateFullBoard(){
+let b=Array.from({length:9},()=>Array(9).fill(0));
+solve(b);
+return b;
+}
+
+function newGame(){
+createGrid();
+solution=generateFullBoard();
+board=JSON.parse(JSON.stringify(solution));
+let holes=parseInt(document.getElementById("difficulty").value);
+
+while(holes>0){
+let r=Math.floor(Math.random()*9);
+let c=Math.floor(Math.random()*9);
+if(board[r][c]!==0){
+board[r][c]=0;
+holes--;
+}
+}
+
+displayBoard(board,true);
+}
+
+function displayBoard(b,lock=false){
+let cells=document.querySelectorAll(".cell");
+for(let r=0;r<9;r++){
+for(let c=0;c<9;c++){
+let index=r*9+c;
+cells[index].value=b[r][c]||"";
+cells[index].classList.remove("error","fixed");
+if(lock && b[r][c]!==0){
+cells[index].classList.add("fixed");
+cells[index].disabled=true;
+}else{
+cells[index].disabled=false;
+}
+}
+}
+}
+
+function getUserBoard(){
+let cells=document.querySelectorAll(".cell");
+let b=[];
+for(let r=0;r<9;r++){
+b[r]=[];
+for(let c=0;c<9;c++){
+let index=r*9+c;
+b[r][c]=parseInt(cells[index].value)||0;
+}
+}
+return b;
+}
+
+function checkSolution(){
+let user=getUserBoard();
+let cells=document.querySelectorAll(".cell");
+for(let r=0;r<9;r++){
+for(let c=0;c<9;c++){
+let index=r*9+c;
+cells[index].classList.remove("error");
+if(user[r][c]!==solution[r][c]){
+cells[index].classList.add("error");
+}
+}
+}
+}
+
+function solveGame(){
+displayBoard(solution,false);
+}
+
+function clearBoard(){
+createGrid();
+}
+
+createGrid();
+</script>
+
+</body>
+</html>
